@@ -1,0 +1,33 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+  live:
+    # Signs in and changes a module on a real ejabberd.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build --detach
+        env:
+          ADMIN_PASSWORD: ci-password
+      - run: node server/test/live.mjs http://127.0.0.1:8080 admin@localhost ci-password
+      - if: failure()
+        run: docker compose logs
+        env:
+          ADMIN_PASSWORD: ci-password

@@ -1,0 +1,16 @@
+{
+  "name": "exprsn-jabber",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Administration tool and web frontend for ejabberd",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "workspaces": ["server", "web"],
+  "scripts": {
+    "dev": "npm run dev -w server & npm run dev -w web; wait",
+    "build": "npm run build -w web",
+    "start": "npm start -w server",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm test -w server"
+  }
+}

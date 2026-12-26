@@ -1,0 +1,49 @@
+# ejabberd and the admin tool together. Put ADMIN_PASSWORD in .env, then:
+#   docker compose up --build
+services:
+  ejabberd:
+    build:
+      context: docker
+      dockerfile: ejabberd.Dockerfile
+    hostname: ejabberd
+    environment:
+      # A fixed node name keeps the database usable when the container is replaced.
+      ERLANG_NODE_ARG: ejabberd@localhost
+      # Creates admin@localhost, or does nothing when it exists. Clear
+      # ADMIN_PASSWORD in .env afterwards if you ever delete that account.
+      CTL_ON_START: "${ADMIN_PASSWORD:+! register admin localhost $ADMIN_PASSWORD}"
+    ports:
+      - "5222:5222"
+      - "5269:5269"
+      - "5443:5443"
+    volumes:
+      - conf:/home/ejabberd/conf
+      - database:/home/ejabberd/database
+      - logs:/home/ejabberd/logs
+      - upload:/home/ejabberd/upload
+    restart: unless-stopped
+
+  admin:
+    build: .
+    depends_on:
+      - ejabberd
+    environment:
+      EJABBERD_API_URL: http://ejabberd:5281/api
+      EJABBERD_CONFIG_PATH: /ejabberd/conf/ejabberd.yml
+      EJABBERD_LOG_PATH: /ejabberd/logs/ejabberd.log
+      ADMIN_JIDS: ${ADMIN_JIDS:-}
+    ports:
+      # Reachable from this computer only. Put an HTTPS proxy in front for more.
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - conf:/ejabberd/conf
+      - logs:/ejabberd/logs:ro
+      - admin-data:/data
+    restart: unless-stopped
+
+volumes:
+  conf:
+  database:
+  logs:
+  upload:
+  admin-data:
